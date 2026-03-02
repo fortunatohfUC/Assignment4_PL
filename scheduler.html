@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShiftFlow — Employee Schedule Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #7c6af7;
+    --accent2: #f7c46a;
+    --accent3: #6af7c4;
+    --morning: #f7c46a;
+    --afternoon: #7c6af7;
+    --evening: #6af7c4;
+    --danger: #f76a6a;
+    --text: #e8e8f0;
+    --text-muted: #6b6b8a;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 2rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,106,247,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(106,247,196,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -1px;
+  }
+
+  .tagline {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── Tab Nav ── */
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    padding: 0.75rem 1.5rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 1.25rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* ── Inputs ── */
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 0.65rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  /* ── Add Employee Form ── */
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ── Preference Grid ── */
+  .pref-grid {
+    display: grid;
+    grid-template-columns: 110px repeat(3, 1fr);
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .pref-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .day-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .pref-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.5rem;
+    outline: none;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+
+  .pref-select:focus { border-color: var(--accent); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.7rem 1.4rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #9585ff; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: rgba(247,106,106,0.1); }
+
+  .btn-generate {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    color: var(--bg);
+    font-size: 1rem;
+    padding: 0.9rem 2.5rem;
+  }
+  .btn-generate:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,106,247,0.3); }
+
+  /* ── Employee List ── */
+  .emp-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .emp-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    transition: border-color 0.2s;
+  }
+
+  .emp-item:hover { border-color: var(--border); }
+
+  .emp-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .emp-prefs {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  /* ── Schedule Output ── */
+  .schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.75rem;
+  }
+
+  .day-col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: slideUp 0.4s ease both;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-col:nth-child(1) { animation-delay: 0s; }
+  .day-col:nth-child(2) { animation-delay: 0.05s; }
+  .day-col:nth-child(3) { animation-delay: 0.1s; }
+  .day-col:nth-child(4) { animation-delay: 0.15s; }
+  .day-col:nth-child(5) { animation-delay: 0.2s; }
+  .day-col:nth-child(6) { animation-delay: 0.25s; }
+  .day-col:nth-child(7) { animation-delay: 0.3s; }
+
+  .day-header {
+    background: var(--surface2);
+    padding: 0.6rem 0.75rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .shift-block {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .shift-block:last-child { border-bottom: none; }
+
+  .shift-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .shift-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot-morning { background: var(--morning); }
+  .dot-afternoon { background: var(--afternoon); }
+  .dot-evening { background: var(--evening); }
+
+  .emp-chip {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    margin: 0.15rem 0.1rem;
+  }
+
+  .chip-assigned { background: rgba(124,106,247,0.15); color: #b8aeff; border: 1px solid rgba(124,106,247,0.2); }
+  .chip-random { background: rgba(247,196,106,0.15); color: #f7c46a; border: 1px solid rgba(247,196,106,0.2); }
+  .chip-conflict { background: rgba(247,106,106,0.15); color: #f76a6a; border: 1px solid rgba(247,106,106,0.2); }
+
+  .warn-badge {
+    font-size: 0.65rem;
+    color: var(--danger);
+    font-family: 'DM Mono', monospace;
+    margin-top: 0.2rem;
+  }
+
+  /* ── Summary Table ── */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .summary-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-table td {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid rgba(42,42,61,0.5);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  .summary-table tr:last-child td { border-bottom: none; }
+  .summary-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .days-bar {
+    display: flex;
+    gap: 3px;
+  }
+
+  .day-pip {
+    width: 16px; height: 16px;
+    border-radius: 3px;
+    font-size: 0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .pip-morning { background: var(--morning); }
+  .pip-afternoon { background: var(--afternoon); }
+  .pip-evening { background: var(--evening); }
+  .pip-empty { background: var(--surface2); border: 1px solid var(--border); }
+
+  /* ── Conflict Log ── */
+  .conflict-item {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.6rem 0.75rem;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .conflict-warn { background: rgba(247,196,106,0.1); color: var(--accent2); border: 1px solid rgba(247,196,106,0.2); }
+  .conflict-resolve { background: rgba(106,247,196,0.1); color: var(--accent3); border: 1px solid rgba(106,247,196,0.2); }
+
+  /* ── Status bar ── */
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .status-dot.green { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+  .status-dot.yellow { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+
+  /* ── Demo btn ── */
+  .demo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(124,106,247,0.08);
+    border: 1px solid rgba(124,106,247,0.2);
+    border-radius: 8px;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .schedule-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .schedule-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">ShiftFlow</div>
+    <div class="tagline">// employee schedule manager</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="switchTab('input')">01 — Input</button>
+    <button class="tab" onclick="switchTab('schedule')">02 — Schedule</button>
+    <button class="tab" onclick="switchTab('summary')">03 — Summary</button>
+  </nav>
+
+  <!-- ─── INPUT PANEL ─── -->
+  <div id="panel-input" class="panel active">
+    <div class="demo-banner">
+      <span>Don't have employees ready? Load a demo roster to test the scheduler.</span>
+      <button class="btn btn-secondary" onclick="loadDemo()">⚡ Load Demo</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">➕ Add Employee</div>
+      <div class="form-row">
+        <div>
+          <label>Employee Name</label>
+          <input type="text" id="emp-name" placeholder="e.g. Alice Chen" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" onclick="addEmployee()">Add Employee</button>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:1.25rem;">Shift Preferences (Priority Ranked)</div>
+      <div class="pref-grid">
+        <div></div>
+        <div class="pref-header">1st</div>
+        <div class="pref-header">2nd</div>
+        <div class="pref-header">3rd</div>
+      </div>
+      <div id="pref-rows"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 Employee Roster (<span id="emp-count">0</span>)</div>
+      <div id="emp-list" class="emp-list">
+        <div class="empty-state"><div class="icon">🏢</div><div>No employees added yet.</div></div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.5rem;display:flex;gap:1rem;justify-content:flex-end;">
+      <button class="btn btn-primary btn-generate" onclick="generateSchedule()">Generate Schedule →</button>
+    </div>
+  </div>
+
+  <!-- ─── SCHEDULE PANEL ─── -->
+  <div id="panel-schedule" class="panel">
+    <div id="schedule-status" class="status">
+      <div class="status-dot yellow"></div>
+      <span>No schedule generated yet. Add employees and click Generate.</span>
+    </div>
+    <div id="schedule-output">
+      <div class="empty-state"><div class="icon">📅</div><div>Schedule will appear here.</div></div>
+    </div>
+  </div>
+
+  <!-- ─── SUMMARY PANEL ─── -->
+  <div id="panel-summary" class="panel">
+    <div id="summary-output">
+      <div class="empty-state"><div class="icon">📊</div><div>Summary will appear after schedule generation.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// Constants
+// ─────────────────────────────────────────────
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const SHIFTS = ["Morning","Afternoon","Evening"];
+const MAX_DAYS = 5;
+const MIN_PER_SHIFT = 2;
+
+// State
+let employees = [];  // {name, prefs: {day: [s1,s2,s3]}}
+
+// ─────────────────────────────────────────────
+// UI helpers
+// ─────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['input','schedule','summary'][i] === id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+function buildPrefRows() {
+  const container = document.getElementById('pref-rows');
+  container.innerHTML = '';
+  DAYS.forEach(day => {
+    const row = document.createElement('div');
+    row.className = 'pref-grid';
+    row.style.marginBottom = '0.4rem';
+    row.innerHTML = `<div class="day-label">${day.slice(0,3)}</div>` +
+      [1,2,3].map(rank => `
+        <select class="pref-select" id="pref-${day}-${rank}">
+          ${SHIFTS.map((s,i) => `<option value="${s}" ${i === rank-1 ? 'selected':''} style="background:#1c1c28">${s.slice(0,3)}</option>`).join('')}
+        </select>`).join('');
+    container.appendChild(row);
+  });
+}
+
+function addEmployee() {
+  const name = document.getElementById('emp-name').value.trim();
+  if (!name) { alert('Please enter a name.'); return; }
+  if (employees.find(e => e.name === name)) { alert('Name already exists.'); return; }
+
+  const prefs = {};
+  DAYS.forEach(day => {
+    const ranked = [1,2,3].map(r => document.getElementById(`pref-${day}-${r}`).value);
+    prefs[day] = ranked;
+  });
+
+  employees.push({ name, prefs });
+  document.getElementById('emp-name').value = '';
+  renderEmployeeList();
+}
+
+function removeEmployee(name) {
+  employees = employees.filter(e => e.name !== name);
+  renderEmployeeList();
+}
+
+function renderEmployeeList() {
+  const list = document.getElementById('emp-list');
+  document.getElementById('emp-count').textContent = employees.length;
+  if (!employees.length) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">🏢</div><div>No employees added yet.</div></div>';
+    return;
+  }
+  list.innerHTML = employees.map(emp => `
+    <div class="emp-item">
+      <div>
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-prefs">${DAYS.map(d => `${d.slice(0,3)}: ${emp.prefs[d].map(s=>s.slice(0,3)).join('>')}`).join('  ')}</div>
+      </div>
+      <button class="btn btn-danger" style="padding:0.4rem 0.8rem;font-size:0.78rem" onclick="removeEmployee('${emp.name}')">Remove</button>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+// Demo Data
+// ─────────────────────────────────────────────
+function loadDemo() {
+  const roster = [
+    ["Alice",   [["Mor","Aft","Eve"],["Aft","Mor","Eve"],["Mor","Aft","Eve"],["Eve","Mor","Aft"],["Mor","Aft","Eve"],["Aft","Eve","Mor"],["Eve","Aft","Mor"]]],
+    ["Bob",     [["Aft","Eve","Mor"],["Mor","Aft","Eve"],["Eve","Aft","Mor"],["Mor","Eve","Aft"],["Aft","Mor","Eve"],["Mor","Aft","Eve"],["Mor","Eve","Aft"]]],
+    ["Carol",   [["Eve","Mor","Aft"],["Eve","Aft","Mor"],["Aft","Mor","Eve"],["Aft","Eve","Mor"],["Eve","Aft","Mor"],["Eve","Mor","Aft"],["Aft","Mor","Eve"]]],
+    ["David",   [["Mor","Eve","Aft"],["Mor","Eve","Aft"],["Mor","Eve","Aft"],["Mor","Aft","Eve"],["Mor","Eve","Aft"],["Aft","Mor","Eve"],["Mor","Aft","Eve"]]],
+    ["Eva",     [["Aft","Mor","Eve"],["Aft","Eve","Mor"],["Eve","Mor","Aft"],["Eve","Aft","Mor"],["Aft","Eve","Mor"],["Mor","Eve","Aft"],["Eve","Mor","Aft"]]],
+    ["Frank",   [["Eve","Aft","Mor"],["Mor","Aft","Eve"],["Mor","Aft","Eve"],["Aft","Mor","Eve"],["Eve","Mor","Aft"],["Eve","Aft","Mor"],["Aft","Eve","Mor"]]],
+    ["Grace",   [["Mor","Aft","Eve"],["Eve","Mor","Aft"],["Aft","Eve","Mor"],["Mor","Aft","Eve"],["Mor","Eve","Aft"],["Aft","Mor","Eve"],["Mor","Aft","Eve"]]],
+    ["Henry",   [["Aft","Eve","Mor"],["Aft","Mor","Eve"],["Eve","Aft","Mor"],["Eve","Mor","Aft"],["Aft","Eve","Mor"],["Mor","Aft","Eve"],["Eve","Aft","Mor"]]],
+  ];
+  const expand = s => s === 'Mor' ? 'Morning' : s === 'Aft' ? 'Afternoon' : 'Evening';
+
+  employees = roster.map(([name, dayRanks]) => ({
+    name,
+    prefs: Object.fromEntries(DAYS.map((d, i) => [d, dayRanks[i].map(expand)]))
+  }));
+  renderEmployeeList();
+}
+
+// ─────────────────────────────────────────────
+// Scheduling Engine
+// ─────────────────────────────────────────────
+function seededRandom(seed) {
+  let s = seed;
+  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 4294967296; };
+}
+
+function generateSchedule() {
+  if (employees.length < 2) { alert('Add at least 2 employees to generate a schedule.'); return; }
+
+  const rand = seededRandom(42);
+  const shuffle = arr => { const a = [...arr]; for (let i=a.length-1;i>0;i--) { const j=Math.floor(rand()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+  // Build working copies
+  const empState = employees.map(e => ({
+    ...e,
+    daysWorked: 0,
+    assigned: {}  // day -> shift
+  }));
+
+  const schedule = {};
+  DAYS.forEach(d => { schedule[d] = {}; SHIFTS.forEach(s => { schedule[d][s] = []; }); });
+  const conflictLog = [];
+
+  // Tracks which assignments were "random fills" vs preference
+  const assignMeta = {}; // `${day}|${shift}|${name}` -> 'pref'|'random'|'conflict'
+
+  // ── Pass 1: preference-based assignment ──────────────────────────────
+  for (const emp of empState) {
+    let daysCount = 0;
+    for (const day of DAYS) {
+      if (daysCount >= MAX_DAYS) break;
+      if (emp.assigned[day]) continue;
+      const ranked = emp.prefs[day] || SHIFTS;
+      for (const shift of ranked) {
+        if (!emp.assigned[day] && emp.daysWorked < MAX_DAYS) {
+          schedule[day][shift].push(emp.name);
+          emp.assigned[day] = shift;
+          emp.daysWorked++;
+          daysCount++;
+          assignMeta[`${day}|${shift}|${emp.name}`] = 'pref';
+          break;
+        }
+      }
+    }
+  }
+
+  // ── Pass 2: ensure MIN_PER_SHIFT per slot ────────────────────────────
+  for (const day of DAYS) {
+    for (const shift of SHIFTS) {
+      while (schedule[day][shift].length < MIN_PER_SHIFT) {
+        const candidates = shuffle(empState.filter(e => !e.assigned[day] && e.daysWorked < MAX_DAYS));
+        if (!candidates.length) {
+          conflictLog.push({ type: 'warn', msg: `${day} / ${shift}: understaffed (${schedule[day][shift].length}/${MIN_PER_SHIFT} employees).` });
+          break;
+        }
+        const chosen = candidates[0];
+        schedule[day][shift].push(chosen.name);
+        chosen.assigned[day] = shift;
+        chosen.daysWorked++;
+        assignMeta[`${day}|${shift}|${chosen.name}`] = 'random';
+        conflictLog.push({ type: 'resolve', msg: `${chosen.name} randomly assigned to ${day} / ${shift} to meet minimum staffing.` });
+      }
+    }
+  }
+
+  renderSchedule(schedule, assignMeta, conflictLog, empState);
+  renderSummary(empState, conflictLog);
+  switchTab('schedule');
+}
+
+// ─────────────────────────────────────────────
+// Render Schedule
+// ─────────────────────────────────────────────
+function renderSchedule(schedule, meta, conflictLog, empState) {
+  const dot = { Morning: 'dot-morning', Afternoon: 'dot-afternoon', Evening: 'dot-evening' };
+  const status = document.getElementById('schedule-status');
+  const warns = conflictLog.filter(c => c.type === 'warn').length;
+
+  if (warns) {
+    status.innerHTML = `<div class="status-dot yellow"></div><span>${warns} understaffed slot(s) detected. See Summary tab for details.</span>`;
+  } else {
+    status.innerHTML = `<div class="status-dot green"></div><span>Schedule generated successfully — all shifts have minimum staffing.</span>`;
+  }
+
+  const html = `<div class="schedule-grid">` +
+    DAYS.map(day => `
+      <div class="day-col">
+        <div class="day-header">${day.slice(0,3).toUpperCase()}</div>
+        ${SHIFTS.map(shift => {
+          const names = schedule[day][shift];
+          const understaffed = names.length < MIN_PER_SHIFT;
+          const chipsHtml = names.length
+            ? names.map(n => {
+                const m = meta[`${day}|${shift}|${n}`] || 'pref';
+                const cls = m === 'random' ? 'chip-random' : m === 'conflict' ? 'chip-conflict' : 'chip-assigned';
+                return `<span class="emp-chip ${cls}">${n}</span>`;
+              }).join('')
+            : `<span style="font-size:0.7rem;color:var(--text-muted);font-family:'DM Mono',monospace;">none</span>`;
+          return `
+            <div class="shift-block">
+              <div class="shift-label">
+                <span class="shift-dot ${dot[shift]}"></span>
+                ${shift.slice(0,3)}
+              </div>
+              ${chipsHtml}
+              ${understaffed ? `<div class="warn-badge">⚠ understaffed</div>` : ''}
+            </div>`;
+        }).join('')}
+      </div>`).join('') +
+    `</div>`;
+
+  document.getElementById('schedule-output').innerHTML = html;
+}
+
+// ─────────────────────────────────────────────
+// Render Summary
+// ─────────────────────────────────────────────
+function renderSummary(empState, conflictLog) {
+  const shiftInitial = { Morning: 'M', Afternoon: 'A', Evening: 'E' };
+  const pipClass = { Morning: 'pip-morning', Afternoon: 'pip-afternoon', Evening: 'pip-evening' };
+
+  const tableRows = empState.map(emp => {
+    const pips = DAYS.map(d => {
+      const s = emp.assigned[d];
+      return s
+        ? `<div class="day-pip ${pipClass[s]}" title="${d}: ${s}">${shiftInitial[s]}</div>`
+        : `<div class="day-pip pip-empty" title="${d}: off"></div>`;
+    }).join('');
+    return `<tr>
+      <td><strong>${emp.name}</strong></td>
+      <td>${emp.daysWorked}</td>
+      <td><div class="days-bar">${pips}</div></td>
+    </tr>`;
+  }).join('');
+
+  const conflictHtml = conflictLog.length
+    ? conflictLog.map(c => `<div class="conflict-item ${c.type === 'warn' ? 'conflict-warn' : 'conflict-resolve'}">
+        <span>${c.type === 'warn' ? '⚠' : '✓'}</span><span>${c.msg}</span>
+      </div>`).join('')
+    : `<div style="color:var(--accent3);font-family:'DM Mono',monospace;font-size:0.85rem;padding:0.5rem 0;">✓ No conflicts — all preferences honored and staffing requirements met.</div>`;
+
+  document.getElementById('summary-output').innerHTML = `
+    <div class="card">
+      <div class="card-title">📊 Employee Summary</div>
+      <div style="overflow-x:auto">
+        <table class="summary-table">
+          <thead><tr><th>Employee</th><th>Days Worked</th><th>Daily Shifts (Mon→Sun)</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:1rem;flex-wrap:wrap;font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--text-muted)">
+        <span><span class="day-pip pip-morning" style="display:inline-flex">M</span> Morning</span>
+        <span><span class="day-pip pip-afternoon" style="display:inline-flex">A</span> Afternoon</span>
+        <span><span class="day-pip pip-evening" style="display:inline-flex">E</span> Evening</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔍 Conflict & Assignment Log</div>
+      ${conflictHtml}
+    </div>
+    <div class="card">
+      <div class="card-title">🔑 Chip Legend</div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:0.8rem;font-family:'DM Mono',monospace">
+        <div><span class="emp-chip chip-assigned">Name</span> Assigned by preference</div>
+        <div><span class="emp-chip chip-random">Name</span> Randomly assigned (coverage fill)</div>
+        <div><span class="emp-chip chip-conflict">Name</span> Conflict-resolved</div>
+      </div>
+    </div>`;
+}
+
+// ─────────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────────
+buildPrefRows();
+</script>
+</body>
+</html>
